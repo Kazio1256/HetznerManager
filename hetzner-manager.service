@@ -1,0 +1,30 @@
+[Unit]
+Description=Private Telegram Hetzner Manager
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=hetzner-manager
+Group=hetzner-manager
+WorkingDirectory=/opt/hetzner-manager
+ExecStart=/usr/bin/python3 -B -u /opt/hetzner-manager/bot.py
+Restart=on-failure
+RestartSec=8
+TimeoutStopSec=30min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/etc/hetzner-manager
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
