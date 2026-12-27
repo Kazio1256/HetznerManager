@@ -12,7 +12,7 @@ import sys
 import tempfile
 import time
 
-from extras import ExtraMenus
+from extras import ExtraMenus, traffic_block
 from hetzner import APIError, Hetzner, Manager, SwapError, http_json, ipv4, ipv4_id, location, unassigned
 
 BOT_TOKEN = re.compile(r"[0-9]+:[A-Za-z0-9_-]{20,100}")
@@ -154,6 +154,7 @@ class Bot(ExtraMenus):
             [[self.button("🖥 مدیریت سرورها", self.servers, 0)],
              [self.button("🆕 ساخت سرور جدید", self.create_menu, 0)],
              [self.button("🌐 IPهای بلااستفاده", self.unused, 0)],
+             [self.button("📊 مصرف ترافیک سرورها", self.traffic, 0)],
              [self.button("💶 هزینه ماهانه", self.costs, 0)],
              [self.button("⚙️ تنظیمات", self.settings)]],
         )
@@ -257,7 +258,8 @@ class Bot(ExtraMenus):
             f"لوکیشن: {location(s) or 'نامشخص'}\n"
             f"پلن: {(s.get('server_type') or {}).get('name', 'نامشخص')}\n"
             f"IPv4: {ipv4(s).get('ip') or 'ندارد'}\n"
-            f"شناسه سرور: {sid}", rows,
+            f"شناسه سرور: {sid}\n━━━━━━━━━━━━━━\n"
+            f"ترافیک دوره جاری هتزنر\n{traffic_block(s)}", rows,
         )
 
     def confirm_power(self, sid, mode):

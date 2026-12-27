@@ -95,6 +95,52 @@ def plan_label(t, loc, currency):
     return f"{t['name']} | {t.get('cores','?')} CPU / {t.get('memory','?')} GB | {money(price_for(t.get('prices'), loc), currency)}"
 
 
+TB_BYTES = 10 ** 12
+
+
+def traffic_bytes(server, key):
+    """Hetzner reports period counters in bytes; null is not zero."""
+    value = server.get(key)
+    return value if type(value) is int and value >= 0 else None
+
+
+def tb(value):
+    """Decimal TB, as used for Hetzner traffic quotas."""
+    if value is None:
+        return "نامشخص"
+    n = Decimal(value) / TB_BYTES
+    if 0 < n < Decimal("0.001"):
+        return "کمتر از 0.001"
+    return f"{n:.3f}".rstrip("0").rstrip(".")
+
+
+def traffic_block(server, compact=False):
+    used = traffic_bytes(server, "outgoing_traffic")
+    quota = traffic_bytes(server, "included_traffic")
+    incoming = traffic_bytes(server, "ingoing_traffic")
+    used_text = tb(used)
+    quota_text = tb(quota)
+    lines = [f"📊 ترافیک خروجی: {used_text} / {quota_text} TB"]
+    if used is not None and quota is not None:
+        if quota > 0:
+            percent = Decimal(used) * 100 / quota
+            filled = min(10, used * 10 // quota)
+            percent_text = "کمتر از 0.1" if 0 < percent < Decimal("0.1") else f"{percent:.1f}".rstrip("0").rstrip(".")
+            lines.append("█" * filled + "░" * (10 - filled) + f"  {percent_text}%")
+        else:
+            lines.append("سهمیه رایگان گزارش‌شده: صفر؛ درصد قابل محاسبه نیست.")
+        if used > quota:
+            lines.append(f"⚠️ مصرف مازاد: {tb(used - quota)} TB")
+            lines.append("باقی‌مانده: 0 TB")
+        else:
+            lines.append(f"باقی‌مانده: {tb(quota - used)} TB")
+    else:
+        lines.append("درصد و باقی‌مانده: نامشخص")
+    if not compact:
+        lines.append(f"ترافیک ورودی: {tb(incoming)} TB")
+    return "\n".join(lines)
+
+
 def primary_ids(s):
     return Hetzner.server_primary_ids(s)
 
@@ -426,6 +472,24 @@ class ExtraMenus:
         self.send(f"✅ سرور {name} حذف شد. Primary IPها حذف نشده‌اند.",
                   [[self.button("🌐 IPهای بلااستفاده", self.unused, 0)],
                    [self.button("🔙 منوی اصلی", self.main)]])
+
+    def traffic(self, page=0):
+        items = sorted(self.cloud().servers(), key=lambda s: s.get("name", "").lower())
+        page = max(0, min(page, max(0, (len(items) - 1) // 8)))
+        selected = items[page * 8:(page + 1) * 8]
+        details = "\n\n".join(
+            f"🖥 {server['name']}\n{traffic_block(server, compact=True)}"
+            for server in selected
+        ) or "سروری در این پروژه وجود ندارد."
+        rows = self.pages(items, page,
+            lambda s: self.button("🖥 " + s["name"], self.server_menu, s["id"]),
+            self.traffic,
+            [[self.button("🔄 بروزرسانی ترافیک", self.traffic, page)],
+             [self.button("🔙 منوی اصلی", self.main)]])
+        self.send(f"📊 مصرف ترافیک سرورها ({len(items)})\n"
+                  f"دوره جاری هتزنر • صفحه {page + 1} از {max(1, (len(items) + 7) // 8)}\n"
+                  "مبنای سهمیه، ترافیک خروجی گزارش‌شده توسط هتزنر است.\n"
+                  "━━━━━━━━━━━━━━\n" + details, rows)
 
     def costs(self, page=0):
         currency, groups = monthly_costs(self.cloud())
