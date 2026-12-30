@@ -9,9 +9,7 @@
 3. در مسیر آپلود:
 
 ```bash
-unzip Hetzner-Manager-v2.1.zip
-cd Hetzner-Manager
-sudo bash install.sh
+unzip -o HetznerManager-main.zip && cd HetznerManager-main && bash install.sh
 ```
 
 در صورت نصب نبودن unzip: `sudo apt-get install -y unzip`
